@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ももコ 戰鬥陀螺算帳</title>
+<style>
+  :root{
+    --primary:#6bb2c4;
+    --primary-dark:#4f8fa0;
+    --gold:#ffd339;
+    --bg:#fdfaf4;
+    --card:#ffffff;
+    --ink:#2e3a3f;
+    --ink-soft:#6b7a80;
+    --line:#e6e1d6;
+    --luo:#7aa6cf;
+    --shan:#e8a87c;
+    --profit-pos:#5fa777;
+    --profit-neg:#d9695f;
+    --radius:14px;
+    --shadow:0 2px 10px rgba(0,0,0,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Noto Sans TC","Hiragino Sans","PingFang TC",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    padding-bottom:80px;
+  }
+  header{
+    background:linear-gradient(135deg,var(--primary) 0%, var(--primary-dark) 100%);
+    color:#fff;
+    padding:20px 16px 16px;
+    position:sticky;
+    top:0;
+    z-index:50;
+    box-shadow:var(--shadow);
+  }
+  header h1{
+    margin:0;
+    font-size:1.3rem;
+    letter-spacing:0.05em;
+  }
+  header .sub{
+    font-size:0.8rem;
+    opacity:0.9;
+    margin-top:2px;
+  }
+  nav{
+    display:flex;
+    gap:8px;
+    padding:10px 12px;
+    overflow-x:auto;
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:64px;
+    z-index:49;
+  }
+  nav button{
+    flex:1;
+    border:none;
+    background:var(--bg);
+    color:var(--ink-soft);
+    padding:10px 8px;
+    border-radius:10px;
+    font-size:0.85rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .15s;
+    white-space:nowrap;
+  }
+  nav button.active{
+    background:var(--primary);
+    color:#fff;
+  }
+  main{
+    padding:16px;
+    max-width:720px;
+    margin:0 auto;
+  }
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .card h2{
+    margin:0 0 12px;
+    font-size:1.05rem;
+    color:var(--primary-dark);
+    border-left:4px solid var(--gold);
+    padding-left:10px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .grid.full > *{grid-column:1/-1;}
+  label{
+    font-size:0.78rem;
+    color:var(--ink-soft);
+    display:block;
+    margin-bottom:4px;
+  }
+  input, select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:0.95rem;
+    background:#fff;
+    color:var(--ink);
+  }
+  input:focus, select:focus{
+    outline:2px solid var(--primary);
+    border-color:var(--primary);
+  }
+  .field{margin-bottom:2px;}
+  button.primary{
+    width:100%;
+    background:var(--primary);
+    color:#fff;
+    border:none;
+    padding:12px;
+    border-radius:10px;
+    font-size:1rem;
+    font-weight:700;
+    cursor:pointer;
+    margin-top:6px;
+    transition:background .15s;
+  }
+  button.primary:active{background:var(--primary-dark);}
+  button.secondary{
+    background:#fff;
+    color:var(--primary-dark);
+    border:1px solid var(--primary);
+    padding:8px 14px;
+    border-radius:8px;
+    font-size:0.85rem;
+    cursor:pointer;
+  }
+  .profit-box{
+    margin-top:10px;
+    padding:10px 14px;
+    border-radius:10px;
+    background:#f5f0e6;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-weight:700;
+  }
+  .profit-box .val.pos{color:var(--profit-pos);}
+  .profit-box .val.neg{color:var(--profit-neg);}
+
+  .order-item{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:8px;
+    font-size:0.85rem;
+  }
+  .order-item .top-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:4px;
+  }
+  .badge{
+    font-size:0.7rem;
+    padding:2px 8px;
+    border-radius:20px;
+    color:#fff;
+    font-weight:700;
+  }
+  .badge.luo{background:var(--luo);}
+  .badge.shan{background:var(--shan);}
+  .order-item .product{color:var(--ink-soft); margin:4px 0;}
+  .order-item .profit{font-weight:700;}
+  .order-item .profit.pos{color:var(--profit-pos);}
+  .order-item .profit.neg{color:var(--profit-neg);}
+  .order-item .actions{
+    display:flex;
+    gap:6px;
+    margin-top:6px;
+  }
+  .order-item .actions button{
+    font-size:0.75rem;
+    padding:4px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .order-item .actions button.del{color:var(--profit-neg); border-color:var(--profit-neg);}
+
+  .summary-cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .summary-card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:14px;
+    text-align:center;
+  }
+  .summary-card .label{font-size:0.8rem;color:var(--ink-soft);}
+  .summary-card .num{font-size:1.6rem;font-weight:800;margin-top:4px;}
+  .summary-card.luo .num{color:var(--luo);}
+  .summary-card.shan .num{color:var(--shan);}
+  .summary-card.total .num{color:var(--primary-dark);}
+
+  .price-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 0;
+    border-bottom:1px solid var(--line);
+    font-size:0.9rem;
+  }
+  .price-item:last-child{border-bottom:none;}
+  .price-item .model{font-weight:700;}
+  .price-item .cat{
+    font-size:0.7rem;
+    color:var(--ink-soft);
+    margin-left:6px;
+  }
+  .price-item .price{font-weight:700; color:var(--primary-dark);}
+
+  .loading, .empty{
+    text-align:center;
+    color:var(--ink-soft);
+    padding:30px 0;
+    font-size:0.9rem;
+  }
+  .error-box{
+    background:#fdeceb;
+    color:var(--profit-neg);
+    border-radius:10px;
+    padding:10px 14px;
+    font-size:0.85rem;
+    margin-bottom:14px;
+  }
+  .toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    background:var(--ink);
+    color:#fff;
+    padding:10px 22px;
+    border-radius:30px;
+    font-size:0.85rem;
+    opacity:0;
+    transition:opacity .25s;
+    pointer-events:none;
+    z-index:100;
+  }
+  .toast.show{opacity:1;}
+
+  .search-bar{
+    margin-bottom:10px;
+  }
+
+  .setup-box{
+    font-size:0.85rem;
+    line-height:1.6;
+  }
+  .setup-box code{
+    background:#f5f0e6;
+    padding:1px 4px;
+    border-radius:4px;
+    font-size:0.85em;
+  }
+
+  .filter-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:10px;
+  }
+  .filter-row select{flex:1;}
+
+  .cost-order-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:8px 4px;
+    border-bottom:1px solid var(--line);
+    font-size:0.85rem;
+  }
+  .cost-order-item:last-child{border-bottom:none;}
+  .cost-order-item input[type="checkbox"]{
+    width:18px;
+    height:18px;
+    flex:none;
+  }
+  .cost-order-item .info{flex:1;}
+  .cost-order-item .info .name{font-weight:700;}
+  .cost-order-item .info .product{font-size:0.78rem;color:var(--ink-soft);}
+  .cost-order-item .manual-amount{
+    width:90px;
+    flex:none;
+  }
+  .cost-order-item .manual-amount[disabled]{
+    background:#f2f2f2;
+    color:var(--ink-soft);
+  }
+
+  #customerSuggest{
+    position:relative;
+  }
+  .suggest-list{
+    position:absolute;
+    top:2px;
+    left:0;
+    right:0;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    z-index:60;
+    max-height:160px;
+    overflow-y:auto;
+  }
+  .suggest-item{
+    padding:8px 10px;
+    font-size:0.85rem;
+    cursor:pointer;
+    border-bottom:1px solid var(--line);
+  }
+  .suggest-item:last-child{border-bottom:none;}
+  .suggest-item:hover, .suggest-item.active{background:var(--bg);}
+  .suggest-item .sname{font-weight:700;}
+  .suggest-item .sdetail{font-size:0.75rem;color:var(--ink-soft);}
+
+  .customer-item{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:8px;
+    font-size:0.85rem;
+  }
+  .customer-item .cname{font-weight:700;font-size:0.95rem;}
+  .customer-item .cdetail{color:var(--ink-soft);margin-top:2px;}
+  .customer-item .actions{
+    display:flex;
+    gap:6px;
+    margin-top:6px;
+  }
+  .customer-item .actions button{
+    font-size:0.75rem;
+    padding:4px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .customer-item .actions button.del{color:var(--profit-neg); border-color:var(--profit-neg);}
+
+  .account-cards{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .account-card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:14px;
+    text-align:center;
+  }
+  .account-card .acc-name{font-size:0.85rem;color:var(--ink-soft);font-weight:700;}
+  .account-card .acc-total{font-size:1.5rem;font-weight:800;color:var(--primary-dark);margin-top:4px;}
+  .account-card .acc-detail{font-size:0.7rem;color:var(--ink-soft);margin-top:4px;line-height:1.5;}
+
+  .flow-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:8px;
+    font-size:0.85rem;
+  }
+  .flow-item .left{flex:1;}
+  .flow-item .left .main{font-weight:700;}
+  .flow-item .left .sub{font-size:0.75rem;color:var(--ink-soft);margin-top:2px;}
+  .flow-item .amt{font-weight:700;}
+  .flow-item .amt.in{color:var(--profit-pos);}
+  .flow-item .amt.out{color:var(--profit-neg);}
+  .flow-item .actions{margin-left:8px;}
+  .flow-item .actions button{
+    font-size:0.75rem;
+    padding:4px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .flow-item .actions button.del{color:var(--profit-neg); border-color:var(--profit-neg);}
+
+  .advance-item{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    margin-bottom:8px;
+    font-size:0.85rem;
+  }
+  .advance-item .top-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .advance-item .amt{font-weight:700;}
+  .advance-item .status{
+    font-size:0.7rem;
+    padding:2px 8px;
+    border-radius:20px;
+    font-weight:700;
+  }
+  .advance-item .status.unpaid{background:#fdeceb;color:var(--profit-neg);}
+  .advance-item .status.paid{background:#e8f5ec;color:var(--profit-pos);}
+  .advance-item .reason{color:var(--ink-soft);margin-top:4px;}
+  .advance-item .actions{display:flex;gap:6px;margin-top:6px;}
+  .advance-item .actions button{
+    font-size:0.75rem;
+    padding:4px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .advance-item .actions button.del{color:var(--profit-neg); border-color:var(--profit-neg);}
+  .advance-item .actions button.toggle{color:var(--primary-dark); border-color:var(--primary);}
+
+  .subtab-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:12px;
+  }
+  .subtab-row button{
+    flex:1;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink-soft);
+    padding:8px;
+    border-radius:8px;
+    font-size:0.85rem;
+    font-weight:600;
+    cursor:pointer;
+  }
+  .subtab-row button.active{
+    background:var(--primary);
+    color:#fff;
+    border-color:var(--primary);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 ももコ・戰鬥陀螺算帳</h1>
+  <div class="sub">羅 / 閃 分潤即時計算</div>
+</header>
+
+<nav id="nav">
+  <button data-tab="add" class="active">新增訂單</button>
+  <button data-tab="orders">訂單列表</button>
+  <button data-tab="costs">費用分攤</button>
+  <button data-tab="accounts">帳戶統計</button>
+  <button data-tab="summary">分潤統計</button>
+  <button data-tab="prices">價格查詢</button>
+  <button data-tab="customers">客戶資料</button>
+  <button data-tab="setup">設定</button>
+</nav>
+
+<main>
+  <div id="errorBox"></div>
+
+  <!-- 新增訂單 -->
+  <section id="tab-add">
+    <div class="card">
+      <h2>新增訂單</h2>
+      <div class="grid">
+        <div class="field">
+          <label>訂單日期</label>
+          <input type="date" id="f_date">
+        </div>
+        <div class="field">
+          <label>WHO（分潤對象）</label>
+          <select id="f_who">
+            <option value="羅">羅</option>
+            <option value="閃">閃</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Line 名稱</label>
+          <input type="text" id="f_line" placeholder="例：勝玄">
+        </div>
+        <div class="field">
+          <label>社團（選填）</label>
+          <select id="f_group">
+            <option value="">不指定</option>
+            <option value="默默夠">默默夠</option>
+            <option value="大亨堡">大亨堡</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>姓名</label>
+          <input type="text" id="f_name" placeholder="客戶姓名" autocomplete="off">
+          <div id="customerSuggest"></div>
+        </div>
+        <div class="field">
+          <label>電話</label>
+          <input type="text" id="f_phone" placeholder="0912345678">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>購買商品（可從價格查詢帶入，或自行輸入）</label>
+        <input type="text" id="f_product" placeholder="例：BX-49*1=$850">
+      </div>
+
+      <div class="grid" style="margin-top:10px;">
+        <div class="field">
+          <label>付款狀態</label>
+          <select id="f_paid">
+            <option value="已付">已付</option>
+            <option value="未付">未付</option>
+            <option value="未送付款單">未送付款單</option>
+            <option value="賣貨便（貨到付款）">賣貨便（貨到付款）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>匯款帳戶（選填）</label>
+          <select id="f_account">
+            <option value="">不指定</option>
+            <option value="中信">中信</option>
+            <option value="台新">台新</option>
+            <option value="兆豐">兆豐</option>
+            <option value="國泰">國泰</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top:10px;">
+        <div class="field">
+          <label>收取金額（向客戶收的總額）</label>
+          <input type="number" id="f_receive" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>收款方式（影響實際收取金額）</label>
+          <select id="f_receiveType">
+            <option value="實收">實收（不扣費用）</option>
+            <option value="貨到付款">貨到付款（不扣費用）</option>
+            <option value="賣貨便">賣貨便（自動 -20）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>商品實際價格（成本，台幣）</label>
+          <input type="number" id="f_cost" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>二補費用（每筆固定手續費，預設 20）</label>
+          <input type="number" id="f_fee" value="20" inputmode="decimal">
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label>實際收取金額（自動計算，可手動調整）</label>
+          <input type="number" id="f_actual_receive" placeholder="0" inputmode="decimal">
+        </div>
+      </div>
+
+      <p style="font-size:0.78rem;color:var(--ink-soft);margin:6px 0 0;">
+        💡 日本運費／國際運費／包材費已移到「費用分攤」分頁統一處理，這裡不需要填寫。
+      </p>
+
+      <div class="profit-box">
+        <span>預估利潤</span>
+        <span class="val" id="livePreview">$0</span>
+      </div>
+
+      <button class="primary" id="submitOrder">新增到表格</button>
+    </div>
+  </section>
+
+  <!-- 訂單列表 -->
+  <section id="tab-orders" style="display:none;">
+    <div class="card">
+      <h2>訂單列表</h2>
+      <div class="filter-row">
+        <select id="filterWho">
+          <option value="">全部</option>
+          <option value="羅">羅</option>
+          <option value="閃">閃</option>
+        </select>
+        <button class="secondary" id="refreshOrders">🔄 重新整理</button>
+      </div>
+      <div id="ordersList" class="loading">載入中...</div>
+    </div>
+  </section>
+
+  <!-- 費用分攤 -->
+  <section id="tab-costs" style="display:none;">
+    <div class="card">
+      <h2>共同費用分攤</h2>
+      <p style="font-size:0.85rem;color:var(--ink-soft);line-height:1.6;margin-top:-6px;">
+        當羅與閃的商品「同時寄送」時，用這裡把運費/包材分攤到選定的訂單。<br>
+        ・日本運費、包材：勾選訂單後自動平均分攤。<br>
+        ・國際運費：請依重量比例，自行在下方每筆輸入要分攤的金額。<br>
+        確定後會把金額加到每筆訂單的對應欄位（累加，不會覆蓋原本數字）。
+      </p>
+
+      <div class="field" style="margin-top:10px;">
+        <label>費用類型</label>
+        <select id="cost_type">
+          <option value="日本運費">日本運費（平均分攤）</option>
+          <option value="國際運費">國際運費（依重量比例，手動輸入每筆金額）</option>
+          <option value="包材">包材（平均分攤）</option>
+        </select>
+      </div>
+
+      <div class="field" id="cost_total_field">
+        <label>總金額</label>
+        <input type="number" id="cost_total" placeholder="0" inputmode="decimal">
+      </div>
+
+      <div class="field">
+        <label>備註（選填）</label>
+        <input type="text" id="cost_note" placeholder="例：5/16 一起寄送的5筆訂單">
+      </div>
+
+      <div class="field" style="margin-top:10px;">
+        <label>選擇要分攤的訂單</label>
+        <div id="costOrderList" class="loading">載入中...</div>
+      </div>
+
+      <div class="profit-box" id="cost_allocation_preview" style="display:none;">
+        <span>每筆分攤金額（平均）</span>
+        <span class="val" id="cost_each_amount">$0</span>
+      </div>
+
+      <button class="primary" id="applyCostAllocation">套用分攤到訂單</button>
+    </div>
+  </section>
+
+  <!-- 帳戶統計 -->
+  <section id="tab-accounts" style="display:none;">
+    <div class="card">
+      <h2>各帳戶累積金額</h2>
+      <p style="font-size:0.85rem;color:var(--ink-soft);line-height:1.6;margin-top:-6px;">
+        累積金額 = 該帳戶的訂單實際收取金額加總 + 手動金流記錄（收入−支出）
+      </p>
+      <div class="account-cards" id="accountCards">
+        <div class="loading">載入中...</div>
+      </div>
+      <button class="secondary" id="refreshAccounts" style="width:100%;">🔄 重新整理</button>
+    </div>
+
+    <div class="subtab-row">
+      <button data-subtab="cashflow" class="active">金流記錄</button>
+      <button data-subtab="advance">墊款記錄</button>
+    </div>
+
+    <!-- 金流記錄 -->
+    <div id="subtab-cashflow">
+      <div class="card">
+        <h2>新增金流記錄</h2>
+        <p style="font-size:0.8rem;color:var(--ink-soft);margin-top:-6px;">
+          用於記錄非訂單的進出，例如轉帳給羅/閃、自己提款、被幫忙匯款入帳等。
+        </p>
+        <div class="grid">
+          <div class="field">
+            <label>日期</label>
+            <input type="date" id="cf_date">
+          </div>
+          <div class="field">
+            <label>帳戶</label>
+            <select id="cf_account">
+              <option value="中信">中信</option>
+              <option value="台新">台新</option>
+              <option value="兆豐">兆豐</option>
+              <option value="國泰">國泰</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>方向</label>
+            <select id="cf_direction">
+              <option value="收入">收入（+）</option>
+              <option value="支出">支出（−）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>金額</label>
+            <input type="number" id="cf_amount" placeholder="0" inputmode="decimal">
+          </div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>說明</label>
+            <input type="text" id="cf_note" placeholder="例：轉帳給羅 5000">
+          </div>
+        </div>
+        <button class="primary" id="submitCashflow">新增記錄</button>
+      </div>
+
+      <div class="card">
+        <h2>金流明細</h2>
+        <div id="cashflowList" class="loading">載入中...</div>
+      </div>
+    </div>
+
+    <!-- 墊款記錄 -->
+    <div id="subtab-advance" style="display:none;">
+      <div class="card">
+        <h2>新增墊款記錄</h2>
+        <div class="grid">
+          <div class="field">
+            <label>日期</label>
+            <input type="date" id="ad_date">
+          </div>
+          <div class="field">
+            <label>金額</label>
+            <input type="number" id="ad_amount" placeholder="0" inputmode="decimal">
+          </div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>原因</label>
+            <input type="text" id="ad_reason" placeholder="例：先幫客戶墊付運費">
+          </div>
+          <div class="field" style="grid-column:1/-1;">
+            <label>備註</label>
+            <input type="text" id="ad_note" placeholder="選填">
+          </div>
+        </div>
+        <button class="primary" id="submitAdvance">新增墊款記錄</button>
+      </div>
+
+      <div class="card">
+        <h2>墊款明細</h2>
+        <div id="advanceList" class="loading">載入中...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分潤統計 -->
+  <section id="tab-summary" style="display:none;">
+    <div class="summary-cards">
+      <div class="summary-card luo">
+        <div class="label">羅 累積利潤</div>
+        <div class="num" id="sumLuo">$0</div>
+        <div class="label" id="sumLuoCount">0 筆</div>
+      </div>
+      <div class="summary-card shan">
+        <div class="label">閃 累積利潤</div>
+        <div class="num" id="sumShan">$0</div>
+        <div class="label" id="sumShanCount">0 筆</div>
+      </div>
+      <div class="summary-card total" style="grid-column:1/-1;">
+        <div class="label">總利潤</div>
+        <div class="num" id="sumTotal">$0</div>
+        <div class="label" id="sumTotalCount">0 筆訂單</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>提示</h2>
+      <p style="font-size:0.85rem; color:var(--ink-soft); line-height:1.6;">
+        統計依「WHO」欄位（羅／閃）將每筆訂單的利潤加總。<br>
+        利潤計算公式：收取金額 − 商品實際價格 − 日本運費 − 國際運費 − 包材 − 二補費用。<br>
+        若需追蹤「已給羅多少錢」，可在 Google Sheet 上另開一欄手動記錄轉帳金額，再與此處的累積利潤對照。
+      </p>
+    </div>
+    <button class="secondary" id="refreshSummary" style="width:100%;">🔄 重新整理統計</button>
+  </section>
+
+  <!-- 價格查詢 -->
+  <section id="tab-prices" style="display:none;">
+    <div class="card">
+      <h2>新增商品價格</h2>
+      <div class="grid">
+        <div class="field">
+          <label>型號</label>
+          <input type="text" id="p_model" placeholder="例：BX-50">
+        </div>
+        <div class="field">
+          <label>分類</label>
+          <select id="p_category">
+            <option value="">不指定（加在表尾）</option>
+            <option value="B系列">B系列</option>
+            <option value="C系列">C系列</option>
+            <option value="U系列">U系列</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>日幣</label>
+          <input type="number" id="p_jpy" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>台幣換算</label>
+          <input type="number" id="p_twd" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>售價</label>
+          <input type="number" id="p_price" placeholder="0" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label>備註</label>
+          <input type="text" id="p_note" placeholder="選填">
+        </div>
+      </div>
+      <button class="primary" id="submitPrice">新增到價格表</button>
+    </div>
+
+    <div class="card">
+      <h2>價格查詢</h2>
+      <div class="search-bar">
+        <input type="text" id="priceSearch" placeholder="輸入型號搜尋，例如 BX-49">
+      </div>
+      <div id="pricesList" class="loading">載入中...</div>
+    </div>
+  </section>
+
+  <!-- 客戶資料 -->
+  <section id="tab-customers" style="display:none;">
+    <div class="card">
+      <h2>新增客戶</h2>
+      <div class="grid">
+        <div class="field">
+          <label>姓名</label>
+          <input type="text" id="c_name" placeholder="客戶姓名">
+        </div>
+        <div class="field">
+          <label>Line 名稱</label>
+          <input type="text" id="c_line" placeholder="例：勝玄">
+        </div>
+        <div class="field">
+          <label>社團</label>
+          <select id="c_group">
+            <option value="">不指定</option>
+            <option value="默默夠">默默夠</option>
+            <option value="大亨堡">大亨堡</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>電話</label>
+          <input type="text" id="c_phone" placeholder="0912345678">
+        </div>
+        <div class="field" style="grid-column:1/-1;">
+          <label>備註</label>
+          <input type="text" id="c_note" placeholder="選填">
+        </div>
+      </div>
+      <button class="primary" id="submitCustomer">新增客戶</button>
+    </div>
+
+    <div class="card">
+      <h2>客戶清單</h2>
+      <div class="search-bar">
+        <input type="text" id="customerSearch" placeholder="搜尋姓名或 Line 名稱">
+      </div>
+      <div id="customersList" class="loading">載入中...</div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section id="tab-setup" style="display:none;">
+    <div class="card setup-box">
+      <h2>連線設定</h2>
+      <p>請輸入你部署完成的 Google Apps Script Web App URL：</p>
+      <div class="field">
+        <input type="text" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <button class="primary" id="saveApiUrl">儲存連線設定</button>
+      <p style="margin-top:14px;">
+        📋 <b>第一次使用步驟：</b><br>
+        1. 把附件中的 <code>orders.csv</code> 和 <code>price_list.csv</code> 匯入到一份新的 Google Sheet，
+        分頁名稱請命名為「購買人資訊」和「戰鬥陀螺價格」。<br>
+        2. 在該 Google Sheet 點「擴充功能 → Apps Script」。<br>
+        3. 把附件中 <code>AppsScript_Code.gs</code> 的內容貼上。<br>
+        4. 點「部署 → 新增部署」，類型選「網頁應用程式」，存取權限選「任何人」。<br>
+        5. 複製產生的網址，貼到上面欄位並儲存即可。
+      </p>
+      <p>
+        目前連線狀態：<span id="connStatus">未設定</span>
+      </p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'momoko_apps_script_url';
+let API_URL = '';
+let priceCache = [];
+let ordersCache = [];
+let customerCache = [];
+
+// ---------- Init ----------
+window.addEventListener('DOMContentLoaded', () => {
+  API_URL = sessionStorage.getItem(STORAGE_KEY) || '';
+  document.getElementById('apiUrlInput').value = API_URL;
+  updateConnStatus();
+
+  document.querySelectorAll('nav button').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.getElementById('saveApiUrl').addEventListener('click', saveApiUrl);
+  document.getElementById('submitOrder').addEventListener('click', submitOrder);
+  document.getElementById('refreshOrders').addEventListener('click', loadOrders);
+  document.getElementById('refreshSummary').addEventListener('click', loadSummary);
+  document.getElementById('filterWho').addEventListener('change', renderOrders);
+  document.getElementById('priceSearch').addEventListener('input', renderPrices);
+  document.getElementById('cost_type').addEventListener('change', onCostTypeChange);
+  document.getElementById('cost_total').addEventListener('input', updateCostPreview);
+  document.getElementById('applyCostAllocation').addEventListener('click', applyCostAllocation);
+  document.getElementById('submitCustomer').addEventListener('click', submitCustomer);
+  document.getElementById('customerSearch').addEventListener('input', renderCustomers);
+  document.getElementById('f_name').addEventListener('input', onNameInput);
+  document.getElementById('f_name').addEventListener('blur', () => {
+    setTimeout(() => { document.getElementById('customerSuggest').innerHTML = ''; }, 150);
+  });
+  document.getElementById('refreshAccounts').addEventListener('click', loadAccountSummary);
+  document.getElementById('submitCashflow').addEventListener('click', submitCashflow);
+  document.getElementById('submitAdvance').addEventListener('click', submitAdvance);
+  document.getElementById('submitPrice').addEventListener('click', submitPrice);
+  document.querySelectorAll('.subtab-row button').forEach(btn => {
+    btn.addEventListener('click', () => switchAccountSubtab(btn.dataset.subtab));
+  });
+  document.getElementById('cf_date').valueAsDate = new Date();
+  document.getElementById('ad_date').valueAsDate = new Date();
+
+  // 預設日期為今天
+  document.getElementById('f_date').valueAsDate = new Date();
+
+  // 即時利潤預覽
+  ['f_receive','f_cost','f_fee','f_actual_receive'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+  document.getElementById('f_receiveType').addEventListener('change', onReceiveTypeChange);
+  updatePreview();
+
+  if (API_URL) {
+    loadPrices();
+    loadOrders();
+    loadSummary();
+    loadCustomers();
+  }
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('main section').forEach(s => s.style.display = 'none');
+  document.getElementById('tab-' + tab).style.display = 'block';
+  if (tab === 'orders' && API_URL) loadOrders();
+  if (tab === 'costs' && API_URL) loadCostOrders();
+  if (tab === 'accounts' && API_URL) { loadAccountSummary(); loadCashflows(); loadAdvances(); }
+  if (tab === 'summary' && API_URL) loadSummary();
+  if (tab === 'prices' && API_URL) loadPrices();
+  if (tab === 'customers' && API_URL) loadCustomers();
+}
+
+function saveApiUrl() {
+  API_URL = document.getElementById('apiUrlInput').value.trim();
+  sessionStorage.setItem(STORAGE_KEY, API_URL);
+  updateConnStatus();
+  showToast('已儲存連線設定');
+  if (API_URL) {
+    loadPrices();
+    loadOrders();
+    loadSummary();
+    loadCustomers();
+  }
+}
+
+function updateConnStatus() {
+  const el = document.getElementById('connStatus');
+  if (API_URL) {
+    el.textContent = '✅ 已連線';
+    el.style.color = 'var(--profit-pos)';
+  } else {
+    el.textContent = '⚠️ 尚未設定，請貼上 Web App URL';
+    el.style.color = 'var(--profit-neg)';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  box.innerHTML = '<div class="error-box">⚠️ ' + msg + '</div>';
+  setTimeout(() => box.innerHTML = '', 4000);
+}
+
+function requireApi() {
+  if (!API_URL) {
+    showError('請先到「設定」分頁貼上你的 Google Apps Script Web App URL');
+    switchTab('setup');
+    return false;
+  }
+  return true;
+}
+
+// ---------- 利潤計算 ----------
+// 利潤 = 收取金額 − 商品實際價格 − 二補費用
+// (日本運費/國際運費/包材 透過「費用分攤」分頁另外加總到訂單上)
+function calcProfit(receive, cost, fee) {
+  const n = v => parseFloat(v) || 0;
+  return n(receive) - n(cost) - n(fee);
+}
+
+// 收款方式造成的扣款（賣貨便固定扣20，其餘不扣）
+function receiveTypeDeduction(type) {
+  return type === '賣貨便' ? 20 : 0;
+}
+
+// 收款方式改變時，自動重新計算「實際收取金額」
+function onReceiveTypeChange() {
+  recalcActualReceive();
+  updatePreview();
+}
+
+function recalcActualReceive() {
+  const receive = parseFloat(document.getElementById('f_receive').value) || 0;
+  const type = document.getElementById('f_receiveType').value;
+  const deduction = receiveTypeDeduction(type);
+  document.getElementById('f_actual_receive').value = receive - deduction;
+}
+
+function updatePreview() {
+  const p = calcProfit(
+    document.getElementById('f_receive').value,
+    document.getElementById('f_cost').value,
+    document.getElementById('f_fee').value
+  );
+  const el = document.getElementById('livePreview');
+  el.textContent = '$' + Math.round(p).toLocaleString();
+  el.className = 'val ' + (p >= 0 ? 'pos' : 'neg');
+}
+
+// 收取金額變動時，若使用者尚未手動改過實際收取金額，同步更新
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('f_receive').addEventListener('input', () => {
+    recalcActualReceive();
+  });
+});
+
+// ---------- 新增訂單 ----------
+async function submitOrder() {
+  if (!requireApi()) return;
+
+  const order = {
+    '訂單日期': document.getElementById('f_date').value,
+    'Line': document.getElementById('f_line').value,
+    'WHO': document.getElementById('f_who').value,
+    '社團': document.getElementById('f_group').value,
+    '姓名': document.getElementById('f_name').value,
+    '電話': document.getElementById('f_phone').value,
+    '購買商品': document.getElementById('f_product').value,
+    '付款': document.getElementById('f_paid').value,
+    '匯款帳戶': document.getElementById('f_account').value,
+    '收取金額': document.getElementById('f_receive').value,
+    '實際收取金額': document.getElementById('f_actual_receive').value,
+    '商品實際價格': document.getElementById('f_cost').value,
+    '小計': '',
+    '日本運費': '',
+    '國際運費': '',
+    '包材': '',
+    '二補費用': document.getElementById('f_fee').value
+  };
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'add', order })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已新增訂單 #' + data.訂單編號);
+    clearForm();
+    loadOrders();
+    loadSummary();
+  } catch (err) {
+    showError('新增失敗：' + err.message);
+  }
+}
+
+function clearForm() {
+  ['f_line','f_group','f_name','f_phone','f_product','f_account',
+   'f_receive','f_actual_receive','f_cost'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f_fee').value = 20;
+  document.getElementById('f_receiveType').value = '實收';
+  document.getElementById('f_date').valueAsDate = new Date();
+  updatePreview();
+}
+
+// ---------- 訂單列表 ----------
+async function loadOrders() {
+  if (!requireApi()) return;
+  const list = document.getElementById('ordersList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=list');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    ordersCache = data;
+    renderOrders();
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入訂單失敗：' + err.message);
+  }
+}
+
+function renderOrders() {
+  const list = document.getElementById('ordersList');
+  const filter = document.getElementById('filterWho').value;
+  let rows = ordersCache;
+  if (filter) rows = rows.filter(o => o['WHO'] === filter);
+
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">目前沒有符合條件的訂單</div>';
+    return;
+  }
+
+  list.innerHTML = rows.slice().reverse().map(o => {
+    const profit = o['利潤'] || 0;
+    const who = o['WHO'] || '';
+    const badgeClass = who === '羅' ? 'luo' : 'shan';
+    const profitClass = profit >= 0 ? 'pos' : 'neg';
+    return `
+      <div class="order-item">
+        <div class="top-row">
+          <span><b>#${o['訂單編號']}</b> ${o['姓名'] || ''} ${o['訂單日期'] || ''}</span>
+          <span class="badge ${badgeClass}">${who}</span>
+        </div>
+        <div class="product">${(o['購買商品'] || '').toString().replace(/\\n/g,' / ')}</div>
+        <div>收取 $${o['收取金額'] || 0} ｜ 成本 $${o['商品實際價格'] || 0}</div>
+        <div class="profit ${profitClass}">利潤：$${Math.round(profit).toLocaleString()}</div>
+        <div class="actions">
+          <button class="del" onclick="deleteOrder(${o.rowIndex})">刪除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function deleteOrder(rowIndex) {
+  if (!confirm('確定要刪除這筆訂單嗎？')) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'delete', row: rowIndex })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('已刪除');
+    loadOrders();
+    loadSummary();
+  } catch (err) {
+    showError('刪除失敗：' + err.message);
+  }
+}
+
+// ---------- 分潤統計 ----------
+async function loadSummary() {
+  if (!requireApi()) return;
+  try {
+    const res = await fetch(API_URL + '?action=summary');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+
+    const luo = data.byWho['羅'] || { count: 0, total: 0 };
+    const shan = data.byWho['閃'] || { count: 0, total: 0 };
+
+    document.getElementById('sumLuo').textContent = '$' + Math.round(luo.total).toLocaleString();
+    document.getElementById('sumLuoCount').textContent = luo.count + ' 筆';
+    document.getElementById('sumShan').textContent = '$' + Math.round(shan.total).toLocaleString();
+    document.getElementById('sumShanCount').textContent = shan.count + ' 筆';
+    document.getElementById('sumTotal').textContent = '$' + Math.round(data.grandTotal).toLocaleString();
+    document.getElementById('sumTotalCount').textContent = data.orderCount + ' 筆訂單';
+  } catch (err) {
+    showError('載入統計失敗：' + err.message);
+  }
+}
+
+// ---------- 價格查詢 ----------
+async function loadPrices() {
+  if (!requireApi()) return;
+  const list = document.getElementById('pricesList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=prices');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    priceCache = data;
+    renderPrices();
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入價格表失敗：' + err.message);
+  }
+}
+
+function renderPrices() {
+  const list = document.getElementById('pricesList');
+  const q = document.getElementById('priceSearch').value.trim().toLowerCase();
+  let rows = priceCache;
+  if (q) rows = rows.filter(p => p['型號'].toLowerCase().includes(q));
+
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">找不到符合的型號</div>';
+    return;
+  }
+
+  list.innerHTML = rows.map(p => `
+    <div class="price-item" onclick="fillProduct('${p['型號']}', '${p['售價']}')">
+      <span class="model">${p['型號']}<span class="cat">${p['分類'] || ''}</span></span>
+      <span class="price">${p['售價'] ? '$' + p['售價'] : '尚無售價'}</span>
+    </div>
+  `).join('');
+}
+
+function fillProduct(model, price) {
+  switchTab('add');
+  const cur = document.getElementById('f_product').value;
+  const addition = model + (price ? '*1=$' + price : '*1');
+  document.getElementById('f_product').value = cur ? (cur + '\\n' + addition) : addition;
+  showToast('已加入「新增訂單」表單');
+}
+
+// ---------- 費用分攤 ----------
+function onCostTypeChange() {
+  const type = document.getElementById('cost_type').value;
+  const isManual = (type === '國際運費');
+  // 顯示/隱藏每筆手動輸入框
+  document.querySelectorAll('.manual-amount').forEach(input => {
+    input.style.display = isManual ? 'block' : 'none';
+  });
+  document.getElementById('cost_allocation_preview').style.display = isManual ? 'none' : 'flex';
+  updateCostPreview();
+}
+
+async function loadCostOrders() {
+  if (!requireApi()) return;
+  const list = document.getElementById('costOrderList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    if (!ordersCache.length) {
+      const res = await fetch(API_URL + '?action=list');
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      ordersCache = data;
+    }
+    renderCostOrders();
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入訂單失敗：' + err.message);
+  }
+}
+
+function renderCostOrders() {
+  const list = document.getElementById('costOrderList');
+  const type = document.getElementById('cost_type').value;
+  const isManual = (type === '國際運費');
+
+  if (!ordersCache.length) {
+    list.innerHTML = '<div class="empty">目前沒有訂單</div>';
+    return;
+  }
+
+  list.innerHTML = ordersCache.slice().reverse().map(o => {
+    const product = (o['購買商品'] || '').toString().replace(/\\n/g, ' / ');
+    return `
+      <div class="cost-order-item">
+        <input type="checkbox" class="cost-check" data-order="${o['訂單編號']}" onchange="updateCostPreview()">
+        <div class="info">
+          <div class="name">#${o['訂單編號']} ${o['姓名'] || ''} <span class="badge ${o['WHO'] === '羅' ? 'luo' : 'shan'}">${o['WHO'] || ''}</span></div>
+          <div class="product">${product}</div>
+        </div>
+        <input type="number" class="manual-amount" placeholder="金額" data-order="${o['訂單編號']}"
+               oninput="updateCostPreview()" style="display:${isManual ? 'block' : 'none'};">
+      </div>
+    `;
+  }).join('');
+}
+
+function getSelectedCostOrders() {
+  return Array.from(document.querySelectorAll('.cost-check:checked')).map(cb => cb.dataset.order);
+}
+
+function updateCostPreview() {
+  const type = document.getElementById('cost_type').value;
+  const isManual = (type === '國際運費');
+  const selected = getSelectedCostOrders();
+
+  if (isManual) {
+    document.getElementById('cost_allocation_preview').style.display = 'none';
+    return;
+  }
+
+  const total = parseFloat(document.getElementById('cost_total').value) || 0;
+  const count = selected.length;
+  const each = count > 0 ? total / count : 0;
+
+  const preview = document.getElementById('cost_allocation_preview');
+  preview.style.display = 'flex';
+  document.getElementById('cost_each_amount').textContent =
+    count > 0 ? ('$' + each.toFixed(1) + ' x ' + count + ' 筆') : '請先勾選訂單';
+}
+
+async function applyCostAllocation() {
+  if (!requireApi()) return;
+  const type = document.getElementById('cost_type').value;
+  const total = parseFloat(document.getElementById('cost_total').value) || 0;
+  const note = document.getElementById('cost_note').value;
+  const isManual = (type === '國際運費');
+  const selected = getSelectedCostOrders();
+
+  if (!selected.length) {
+    showError('請至少勾選一筆訂單');
+    return;
+  }
+
+  let allocations = [];
+  if (isManual) {
+    allocations = selected.map(orderNo => {
+      const input = document.querySelector(`.manual-amount[data-order="${orderNo}"]`);
+      return { orderNo: orderNo, amount: parseFloat(input.value) || 0 };
+    });
+    if (allocations.some(a => a.amount <= 0)) {
+      if (!confirm('有訂單分攤金額為 0，確定要繼續嗎？')) return;
+    }
+  } else {
+    if (total <= 0) {
+      showError('請輸入總金額');
+      return;
+    }
+    const each = total / selected.length;
+    allocations = selected.map(orderNo => ({ orderNo: orderNo, amount: each }));
+  }
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'allocateCost', type, total, allocations, note })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已套用分攤到 ' + allocations.length + ' 筆訂單');
+    // 重新整理快取
+    ordersCache = [];
+    document.getElementById('cost_total').value = '';
+    document.getElementById('cost_note').value = '';
+    loadCostOrders();
+    loadOrders();
+    loadSummary();
+  } catch (err) {
+    showError('套用分攤失敗：' + err.message);
+  }
+}
+
+// ---------- 客戶資料 ----------
+async function loadCustomers() {
+  if (!requireApi()) return;
+  const list = document.getElementById('customersList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=customers');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    customerCache = data;
+    renderCustomers();
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入客戶資料失敗：' + err.message);
+  }
+}
+
+function renderCustomers() {
+  const list = document.getElementById('customersList');
+  const q = document.getElementById('customerSearch').value.trim().toLowerCase();
+  let rows = customerCache;
+  if (q) {
+    rows = rows.filter(c =>
+      (c['姓名'] || '').toString().toLowerCase().includes(q) ||
+      (c['Line名稱'] || '').toString().toLowerCase().includes(q)
+    );
+  }
+
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">目前沒有符合條件的客戶</div>';
+    return;
+  }
+
+  list.innerHTML = rows.slice().reverse().map(c => `
+    <div class="customer-item">
+      <div class="cname">${c['姓名'] || ''}</div>
+      <div class="cdetail">
+        Line：${c['Line名稱'] || '-'} ｜ 社團：${c['社團'] || '-'} ｜ 電話：${c['電話'] || '-'}
+      </div>
+      ${c['備註'] ? `<div class="cdetail">備註：${c['備註']}</div>` : ''}
+      <div class="actions">
+        <button onclick="useCustomer(${c.rowIndex})">帶入新增訂單</button>
+        <button class="del" onclick="deleteCustomer(${c.rowIndex})">刪除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function submitCustomer() {
+  if (!requireApi()) return;
+  const customer = {
+    '姓名': document.getElementById('c_name').value,
+    'Line名稱': document.getElementById('c_line').value,
+    '社團': document.getElementById('c_group').value,
+    '電話': document.getElementById('c_phone').value,
+    '備註': document.getElementById('c_note').value
+  };
+  if (!customer['姓名']) {
+    showError('請輸入姓名');
+    return;
+  }
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addCustomer', customer })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已新增客戶');
+    ['c_name','c_line','c_phone','c_note'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('c_group').value = '';
+    loadCustomers();
+  } catch (err) {
+    showError('新增客戶失敗：' + err.message);
+  }
+}
+
+async function deleteCustomer(rowIndex) {
+  if (!confirm('確定要刪除這位客戶嗎？')) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteCustomer', row: rowIndex })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('已刪除');
+    loadCustomers();
+  } catch (err) {
+    showError('刪除失敗：' + err.message);
+  }
+}
+
+function useCustomer(rowIndex) {
+  const c = customerCache.find(x => x.rowIndex === rowIndex);
+  if (!c) return;
+  switchTab('add');
+  document.getElementById('f_name').value = c['姓名'] || '';
+  document.getElementById('f_line').value = c['Line名稱'] || '';
+  document.getElementById('f_group').value = c['社團'] || '';
+  document.getElementById('f_phone').value = c['電話'] || '';
+  showToast('已帶入客戶資料');
+}
+
+// 輸入姓名時即時搜尋客戶（依姓名或 Line 名稱）
+function onNameInput() {
+  const q = document.getElementById('f_name').value.trim().toLowerCase();
+  const box = document.getElementById('customerSuggest');
+  if (!q || !customerCache.length) {
+    box.innerHTML = '';
+    return;
+  }
+  const matches = customerCache.filter(c =>
+    (c['姓名'] || '').toString().toLowerCase().includes(q) ||
+    (c['Line名稱'] || '').toString().toLowerCase().includes(q)
+  ).slice(0, 5);
+
+  if (!matches.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = '<div class="suggest-list">' + matches.map(c => `
+    <div class="suggest-item" onmousedown="applyCustomerSuggest(${c.rowIndex})">
+      <div class="sname">${c['姓名'] || ''}</div>
+      <div class="sdetail">Line：${c['Line名稱'] || '-'} ｜ 社團：${c['社團'] || '-'} ｜ ${c['電話'] || '-'}</div>
+    </div>
+  `).join('') + '</div>';
+}
+
+function applyCustomerSuggest(rowIndex) {
+  const c = customerCache.find(x => x.rowIndex === rowIndex);
+  if (!c) return;
+  document.getElementById('f_name').value = c['姓名'] || '';
+  document.getElementById('f_line').value = c['Line名稱'] || '';
+  document.getElementById('f_group').value = c['社團'] || '';
+  document.getElementById('f_phone').value = c['電話'] || '';
+  document.getElementById('customerSuggest').innerHTML = '';
+}
+
+// ---------- 帳戶統計 ----------
+function switchAccountSubtab(sub) {
+  document.querySelectorAll('.subtab-row button').forEach(b => b.classList.toggle('active', b.dataset.subtab === sub));
+  document.getElementById('subtab-cashflow').style.display = sub === 'cashflow' ? 'block' : 'none';
+  document.getElementById('subtab-advance').style.display = sub === 'advance' ? 'block' : 'none';
+}
+
+async function loadAccountSummary() {
+  if (!requireApi()) return;
+  const box = document.getElementById('accountCards');
+  box.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=accountSummary');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderAccountSummary(data);
+  } catch (err) {
+    box.innerHTML = '';
+    showError('載入帳戶統計失敗：' + err.message);
+  }
+}
+
+function renderAccountSummary(data) {
+  const box = document.getElementById('accountCards');
+  box.innerHTML = data.accounts.map(acc => {
+    const t = data.totals[acc];
+    return `
+      <div class="account-card">
+        <div class="acc-name">${acc}</div>
+        <div class="acc-total">$${Math.round(t.累積金額).toLocaleString()}</div>
+        <div class="acc-detail">
+          訂單收入 $${Math.round(t.訂單收入).toLocaleString()}<br>
+          手動進帳 $${Math.round(t.手動進帳).toLocaleString()} ／ 手動支出 $${Math.round(t.手動支出).toLocaleString()}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- 金流記錄 ----------
+async function loadCashflows() {
+  if (!requireApi()) return;
+  const list = document.getElementById('cashflowList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=cashflows');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderCashflows(data);
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入金流記錄失敗：' + err.message);
+  }
+}
+
+function renderCashflows(rows) {
+  const list = document.getElementById('cashflowList');
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">目前沒有金流記錄</div>';
+    return;
+  }
+  list.innerHTML = rows.slice().reverse().map(c => {
+    const isOut = c['方向'] === '支出';
+    const sign = isOut ? '−' : '+';
+    return `
+      <div class="flow-item">
+        <div class="left">
+          <div class="main">${c['帳戶'] || ''} ｜ ${c['日期'] || ''}</div>
+          <div class="sub">${c['說明'] || ''}</div>
+        </div>
+        <div class="amt ${isOut ? 'out' : 'in'}">${sign}$${Math.round(c['金額'] || 0).toLocaleString()}</div>
+        <div class="actions">
+          <button class="del" onclick="deleteCashflow(${c.rowIndex})">刪除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function submitCashflow() {
+  if (!requireApi()) return;
+  const cashflow = {
+    '日期': document.getElementById('cf_date').value,
+    '帳戶': document.getElementById('cf_account').value,
+    '方向': document.getElementById('cf_direction').value,
+    '金額': document.getElementById('cf_amount').value,
+    '說明': document.getElementById('cf_note').value
+  };
+  if (!cashflow['金額']) {
+    showError('請輸入金額');
+    return;
+  }
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addCashflow', cashflow })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已新增金流記錄');
+    document.getElementById('cf_amount').value = '';
+    document.getElementById('cf_note').value = '';
+    document.getElementById('cf_date').valueAsDate = new Date();
+    loadCashflows();
+    loadAccountSummary();
+  } catch (err) {
+    showError('新增失敗：' + err.message);
+  }
+}
+
+async function deleteCashflow(rowIndex) {
+  if (!confirm('確定要刪除這筆金流記錄嗎？')) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteCashflow', row: rowIndex })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('已刪除');
+    loadCashflows();
+    loadAccountSummary();
+  } catch (err) {
+    showError('刪除失敗：' + err.message);
+  }
+}
+
+// ---------- 墊款記錄 ----------
+async function loadAdvances() {
+  if (!requireApi()) return;
+  const list = document.getElementById('advanceList');
+  list.innerHTML = '<div class="loading">載入中...</div>';
+  try {
+    const res = await fetch(API_URL + '?action=advances');
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderAdvances(data);
+  } catch (err) {
+    list.innerHTML = '';
+    showError('載入墊款記錄失敗：' + err.message);
+  }
+}
+
+function renderAdvances(rows) {
+  const list = document.getElementById('advanceList');
+  if (!rows.length) {
+    list.innerHTML = '<div class="empty">目前沒有墊款記錄</div>';
+    return;
+  }
+  list.innerHTML = rows.slice().reverse().map(a => {
+    const paid = a['是否已還'] === '已還';
+    return `
+      <div class="advance-item">
+        <div class="top-row">
+          <span class="amt">$${Math.round(a['金額'] || 0).toLocaleString()} ｜ ${a['日期'] || ''}</span>
+          <span class="status ${paid ? 'paid' : 'unpaid'}">${paid ? '已還' : '未還'}</span>
+        </div>
+        <div class="reason">${a['原因'] || ''}${a['備註'] ? ' ｜ ' + a['備註'] : ''}</div>
+        <div class="actions">
+          <button class="toggle" onclick="toggleAdvancePaid(${a.rowIndex}, ${!paid})">
+            標記為${paid ? '未還' : '已還'}
+          </button>
+          <button class="del" onclick="deleteAdvance(${a.rowIndex})">刪除</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function submitAdvance() {
+  if (!requireApi()) return;
+  const advance = {
+    '日期': document.getElementById('ad_date').value,
+    '金額': document.getElementById('ad_amount').value,
+    '原因': document.getElementById('ad_reason').value,
+    '是否已還': '未還',
+    '備註': document.getElementById('ad_note').value
+  };
+  if (!advance['金額'] || !advance['原因']) {
+    showError('請輸入金額和原因');
+    return;
+  }
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addAdvance', advance })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已新增墊款記錄');
+    document.getElementById('ad_amount').value = '';
+    document.getElementById('ad_reason').value = '';
+    document.getElementById('ad_note').value = '';
+    document.getElementById('ad_date').valueAsDate = new Date();
+    loadAdvances();
+  } catch (err) {
+    showError('新增失敗：' + err.message);
+  }
+}
+
+async function toggleAdvancePaid(rowIndex, markPaid) {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'updateAdvance', row: rowIndex, advance: { '是否已還': markPaid ? '已還' : '未還' } })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast(markPaid ? '已標記為已還' : '已標記為未還');
+    loadAdvances();
+  } catch (err) {
+    showError('更新失敗：' + err.message);
+  }
+}
+
+async function deleteAdvance(rowIndex) {
+  if (!confirm('確定要刪除這筆墊款記錄嗎？')) return;
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deleteAdvance', row: rowIndex })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('已刪除');
+    loadAdvances();
+  } catch (err) {
+    showError('刪除失敗：' + err.message);
+  }
+}
+
+// ---------- 新增商品價格 ----------
+async function submitPrice() {
+  if (!requireApi()) return;
+  const price = {
+    '型號': document.getElementById('p_model').value,
+    '分類': document.getElementById('p_category').value,
+    '日幣': document.getElementById('p_jpy').value,
+    '台幣換算': document.getElementById('p_twd').value,
+    '售價': document.getElementById('p_price').value,
+    '備註': document.getElementById('p_note').value
+  };
+  if (!price['型號']) {
+    showError('請輸入型號');
+    return;
+  }
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'addPrice', price })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已新增商品價格');
+    ['p_model','p_jpy','p_twd','p_price','p_note'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('p_category').value = '';
+    priceCache = [];
+    loadPrices();
+  } catch (err) {
+    showError('新增失敗：' + err.message);
+  }
+}
+</script>
+</body>
+</html>
