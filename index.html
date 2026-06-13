@@ -770,6 +770,11 @@
         <div class="num" id="sumTotal">$0</div>
         <div class="label" id="sumTotalCount">0 筆訂單</div>
       </div>
+      <div class="summary-card total" style="grid-column:1/-1;">
+        <div class="label">二補費用總計</div>
+        <div class="num" id="sumFee">$0</div>
+        <div class="label">所有訂單二補費用加總（固定進中信帳戶）</div>
+      </div>
     </div>
     <div class="card">
       <h2>提示</h2>
@@ -1196,6 +1201,7 @@ async function loadSummary() {
     document.getElementById('sumShanCount').textContent = shan.count + ' 筆';
     document.getElementById('sumTotal').textContent = '$' + Math.round(data.grandTotal).toLocaleString();
     document.getElementById('sumTotalCount').textContent = data.orderCount + ' 筆訂單';
+    document.getElementById('sumFee').textContent = '$' + Math.round(data.totalSecondaryFee || 0).toLocaleString();
   } catch (err) {
     showError('載入統計失敗：' + err.message);
   }
@@ -1542,13 +1548,14 @@ function renderAccountSummary(data) {
   const box = document.getElementById('accountCards');
   box.innerHTML = data.accounts.map(acc => {
     const t = data.totals[acc];
+    const feeLine = t.二補費用收入 ? `二補費用收入 $${Math.round(t.二補費用收入).toLocaleString()}<br>` : '';
     return `
       <div class="account-card">
         <div class="acc-name">${acc}</div>
         <div class="acc-total">$${Math.round(t.累積金額).toLocaleString()}</div>
         <div class="acc-detail">
           訂單收入 $${Math.round(t.訂單收入).toLocaleString()}<br>
-          手動進帳 $${Math.round(t.手動進帳).toLocaleString()} ／ 手動支出 $${Math.round(t.手動支出).toLocaleString()}
+          ${feeLine}手動進帳 $${Math.round(t.手動進帳).toLocaleString()} ／ 手動支出 $${Math.round(t.手動支出).toLocaleString()}
         </div>
       </div>
     `;
