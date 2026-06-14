@@ -211,6 +211,18 @@
   .paid-badge.pending{background:#fdf5e0;color:#b8860b;}
   .paid-badge.delivery{background:#e8f0fd;color:#3456a0;}
 
+  .status-badge{
+    font-size:0.7rem;
+    padding:2px 7px;
+    border-radius:20px;
+    font-weight:700;
+    margin-left:4px;
+  }
+  .status-badge.onsite{background:#e8f5ec;color:#3a7d54;}
+  .status-badge.unbuilt{background:#fdeceb;color:var(--profit-neg);}
+  .status-badge.shipping{background:#e8f0fd;color:#3456a0;}
+  .status-badge.done{background:#f0e8fd;color:#6a3aa0;}
+
   .order-edit-form{
     margin-top:10px;
     padding:10px;
@@ -577,6 +589,15 @@
           </select>
         </div>
         <div class="field">
+          <label>訂單狀態</label>
+          <select id="f_orderstatus">
+            <option value="現場買">現場買</option>
+            <option value="未買">未買</option>
+            <option value="寄送中">寄送中</option>
+            <option value="已完成">已完成</option>
+          </select>
+        </div>
+        <div class="field">
           <label>匯款帳戶（選填）</label>
           <select id="f_account">
             <option value="">不指定</option>
@@ -638,7 +659,14 @@
           <option value="羅">羅</option>
           <option value="閃">閃</option>
         </select>
-        <button class="secondary" id="refreshOrders">🔄 重新整理</button>
+        <select id="filterStatus">
+          <option value="">所有狀態</option>
+          <option value="現場買">現場買</option>
+          <option value="未買">未買</option>
+          <option value="寄送中">寄送中</option>
+          <option value="已完成">已完成</option>
+        </select>
+        <button class="secondary" id="refreshOrders">🔄</button>
       </div>
       <div id="ordersList" class="loading">載入中...</div>
     </div>
@@ -959,6 +987,7 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('refreshOrders').addEventListener('click', loadOrders);
   document.getElementById('refreshSummary').addEventListener('click', loadSummary);
   document.getElementById('filterWho').addEventListener('change', renderOrders);
+  document.getElementById('filterStatus').addEventListener('change', renderOrders);
   document.getElementById('priceSearch').addEventListener('input', renderPrices);
   document.getElementById('cost_type').addEventListener('change', onCostTypeChange);
   document.getElementById('cost_total').addEventListener('input', updateCostPreview);
@@ -1120,7 +1149,8 @@ async function submitOrder() {
     '日本運費': '',
     '國際運費': '',
     '包材': '',
-    '二補費用': document.getElementById('f_fee').value
+    '二補費用': document.getElementById('f_fee').value,
+    '訂單狀態': document.getElementById('f_orderstatus').value
   };
 
   try {
@@ -1167,6 +1197,18 @@ async function loadOrders() {
   }
 }
 
+function getStatusBadge(status) {
+  if (!status) return '';
+  const map = {
+    '現場買': 'onsite',
+    '未買': 'unbuilt',
+    '寄送中': 'shipping',
+    '已完成': 'done'
+  };
+  const cls = map[status] || 'onsite';
+  return `<span class="status-badge ${cls}">${status}</span>`;
+}
+
 function getPaidBadge(status) {
   if (!status) return '';
   let cls = 'pending', label = status;
@@ -1180,8 +1222,10 @@ function getPaidBadge(status) {
 function renderOrders() {
   const list = document.getElementById('ordersList');
   const filter = document.getElementById('filterWho').value;
+  const filterStatus = document.getElementById('filterStatus').value;
   let rows = ordersCache;
   if (filter) rows = rows.filter(o => o['WHO'] === filter);
+  if (filterStatus) rows = rows.filter(o => o['訂單狀態'] === filterStatus);
 
   if (!rows.length) {
     list.innerHTML = '<div class="empty">目前沒有符合條件的訂單</div>';
@@ -1200,7 +1244,7 @@ function renderOrders() {
       <div class="order-item" id="order-item-${row}">
         <div class="top-row">
           <span><b>#${o['訂單編號']}</b> ${o['姓名'] || ''} <span style="font-size:0.8rem;color:var(--ink-soft);">${dateStr}</span></span>
-          <span class="badge ${badgeClass}">${who}</span>
+          <span>${getStatusBadge(o['訂單狀態'])}<span class="badge ${badgeClass}">${who}</span></span>
         </div>
         <div class="product">${(o['購買商品'] || '').toString().replace(/\\n/g,' / ')}</div>
         <div style="margin-top:3px;">
@@ -1222,6 +1266,14 @@ function renderOrders() {
                 <option value="未付" ${o['付款']==='未付'?'selected':''}>未付</option>
                 <option value="未送付款單" ${o['付款']==='未送付款單'?'selected':''}>未送付款單</option>
                 <option value="賣貨便（貨到付款）" ${o['付款']==='賣貨便（貨到付款）'?'selected':''}>賣貨便（貨到付款）</option>
+              </select>
+            </div>
+            <div><label>訂單狀態</label>
+              <select id="oe_status_${row}">
+                <option value="現場買" ${(o['訂單狀態']||'現場買')==='現場買'?'selected':''}>現場買</option>
+                <option value="未買" ${o['訂單狀態']==='未買'?'selected':''}>未買</option>
+                <option value="寄送中" ${o['訂單狀態']==='寄送中'?'selected':''}>寄送中</option>
+                <option value="已完成" ${o['訂單狀態']==='已完成'?'selected':''}>已完成</option>
               </select>
             </div>
             <div><label>匯款帳戶</label>
@@ -1281,6 +1333,7 @@ async function saveOrderEdit(rowIndex) {
 
   const updated = Object.assign({}, original, {
     '付款': document.getElementById('oe_paid_' + rowIndex).value,
+    '訂單狀態': document.getElementById('oe_status_' + rowIndex).value,
     '匯款帳戶': document.getElementById('oe_account_' + rowIndex).value,
     '收取金額': document.getElementById('oe_receive_' + rowIndex).value,
     '實際收取金額': document.getElementById('oe_actual_' + rowIndex).value,
