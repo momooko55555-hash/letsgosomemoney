@@ -199,6 +199,38 @@
   }
   .order-item .actions button.del{color:var(--profit-neg); border-color:var(--profit-neg);}
 
+  .paid-badge{
+    font-size:0.7rem;
+    padding:2px 7px;
+    border-radius:20px;
+    font-weight:700;
+    margin-left:6px;
+  }
+  .paid-badge.paid{background:#e8f5ec;color:var(--profit-pos);}
+  .paid-badge.unpaid{background:#fdeceb;color:var(--profit-neg);}
+  .paid-badge.pending{background:#fdf5e0;color:#b8860b;}
+  .paid-badge.delivery{background:#e8f0fd;color:#3456a0;}
+
+  .order-edit-form{
+    margin-top:10px;
+    padding:10px;
+    background:var(--bg);
+    border-radius:10px;
+    border:1px solid var(--line);
+    display:none;
+  }
+  .order-edit-form.open{display:block;}
+  .order-edit-form .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .order-edit-form label{font-size:0.75rem;color:var(--ink-soft);display:block;margin-bottom:3px;}
+  .order-edit-form input, .order-edit-form select{
+    width:100%;padding:7px 8px;border:1px solid var(--line);
+    border-radius:7px;font-size:0.85rem;background:#fff;
+  }
+  .order-edit-form .btn-row{display:flex;gap:8px;margin-top:8px;}
+  .order-edit-form .btn-row button{flex:1;padding:8px;border-radius:8px;border:none;font-size:0.85rem;font-weight:700;cursor:pointer;}
+  .order-edit-form .btn-row .save{background:var(--primary);color:#fff;}
+  .order-edit-form .btn-row .cancel{background:#fff;border:1px solid var(--line);color:var(--ink-soft);}
+
   .summary-cards{
     display:grid;
     grid-template-columns:1fr 1fr;
@@ -693,6 +725,7 @@
               <option value="台新">台新</option>
               <option value="兆豐">兆豐</option>
               <option value="國泰">國泰</option>
+              <option value="羅">羅</option>
             </select>
           </div>
           <div class="field">
@@ -1134,6 +1167,16 @@ async function loadOrders() {
   }
 }
 
+function getPaidBadge(status) {
+  if (!status) return '';
+  let cls = 'pending', label = status;
+  if (status === '已付') cls = 'paid';
+  else if (status === '未付') cls = 'unpaid';
+  else if (status === '賣貨便（貨到付款）') { cls = 'delivery'; label = '貨到付款'; }
+  else if (status === '未送付款單') { cls = 'pending'; label = '未送單'; }
+  return `<span class="paid-badge ${cls}">${label}</span>`;
+}
+
 function renderOrders() {
   const list = document.getElementById('ordersList');
   const filter = document.getElementById('filterWho').value;
@@ -1150,21 +1193,118 @@ function renderOrders() {
     const who = o['WHO'] || '';
     const badgeClass = who === '羅' ? 'luo' : 'shan';
     const profitClass = profit >= 0 ? 'pos' : 'neg';
+    const dateStr = (o['訂單日期'] || '').toString().replace('T00:00:00.000Z','').substring(0,10);
+    const row = o.rowIndex;
+
     return `
-      <div class="order-item">
+      <div class="order-item" id="order-item-${row}">
         <div class="top-row">
-          <span><b>#${o['訂單編號']}</b> ${o['姓名'] || ''} ${o['訂單日期'] || ''}</span>
+          <span><b>#${o['訂單編號']}</b> ${o['姓名'] || ''} <span style="font-size:0.8rem;color:var(--ink-soft);">${dateStr}</span></span>
           <span class="badge ${badgeClass}">${who}</span>
         </div>
         <div class="product">${(o['購買商品'] || '').toString().replace(/\\n/g,' / ')}</div>
-        <div>收取 $${o['收取金額'] || 0} ｜ 成本 $${o['商品實際價格'] || 0}</div>
+        <div style="margin-top:3px;">
+          收取 $${o['收取金額'] || 0} ｜ 成本 $${o['商品實際價格'] || 0}
+          ${getPaidBadge(o['付款'])}
+        </div>
+        ${o['匯款帳戶'] ? `<div style="font-size:0.78rem;color:var(--ink-soft);">帳戶：${o['匯款帳戶']}${o['社團'] ? ' ｜ ' + o['社團'] : ''}</div>` : ''}
         <div class="profit ${profitClass}">利潤：$${Math.round(profit).toLocaleString()}</div>
         <div class="actions">
-          <button class="del" onclick="deleteOrder(${o.rowIndex})">刪除</button>
+          <button onclick="toggleOrderEdit(${row})">編輯</button>
+          <button class="del" onclick="deleteOrder(${row})">刪除</button>
+        </div>
+
+        <div class="order-edit-form" id="order-edit-${row}">
+          <div class="grid">
+            <div><label>付款狀態</label>
+              <select id="oe_paid_${row}">
+                <option value="已付" ${o['付款']==='已付'?'selected':''}>已付</option>
+                <option value="未付" ${o['付款']==='未付'?'selected':''}>未付</option>
+                <option value="未送付款單" ${o['付款']==='未送付款單'?'selected':''}>未送付款單</option>
+                <option value="賣貨便（貨到付款）" ${o['付款']==='賣貨便（貨到付款）'?'selected':''}>賣貨便（貨到付款）</option>
+              </select>
+            </div>
+            <div><label>匯款帳戶</label>
+              <select id="oe_account_${row}">
+                <option value="">不指定</option>
+                <option value="中信" ${o['匯款帳戶']==='中信'?'selected':''}>中信</option>
+                <option value="台新" ${o['匯款帳戶']==='台新'?'selected':''}>台新</option>
+                <option value="兆豐" ${o['匯款帳戶']==='兆豐'?'selected':''}>兆豐</option>
+                <option value="國泰" ${o['匯款帳戶']==='國泰'?'selected':''}>國泰</option>
+              </select>
+            </div>
+            <div><label>收取金額</label>
+              <input type="number" id="oe_receive_${row}" value="${o['收取金額'] || 0}">
+            </div>
+            <div><label>實際收取金額</label>
+              <input type="number" id="oe_actual_${row}" value="${o['實際收取金額'] || 0}">
+            </div>
+            <div><label>商品實際價格（成本）</label>
+              <input type="number" id="oe_cost_${row}" value="${o['商品實際價格'] || 0}">
+            </div>
+            <div><label>二補費用</label>
+              <input type="number" id="oe_fee_${row}" value="${o['二補費用'] || 20}">
+            </div>
+            <div style="grid-column:1/-1"><label>購買商品</label>
+              <input type="text" id="oe_product_${row}" value="${(o['購買商品'] || '').toString().replace(/"/g,'&quot;')}">
+            </div>
+            <div><label>社團</label>
+              <select id="oe_group_${row}">
+                <option value="">不指定</option>
+                <option value="默默夠" ${o['社團']==='默默夠'?'selected':''}>默默夠</option>
+                <option value="大亨堡" ${o['社團']==='大亨堡'?'selected':''}>大亨堡</option>
+              </select>
+            </div>
+            <div><label>備註（現有：${o['備註'] || '無'}）</label>
+              <input type="text" id="oe_note_${row}" value="${(o['備註'] || '').toString().replace(/"/g,'&quot;')}">
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="save" onclick="saveOrderEdit(${row})">儲存</button>
+            <button class="cancel" onclick="toggleOrderEdit(${row})">取消</button>
+          </div>
         </div>
       </div>
     `;
   }).join('');
+}
+
+function toggleOrderEdit(rowIndex) {
+  const form = document.getElementById('order-edit-' + rowIndex);
+  if (form) form.classList.toggle('open');
+}
+
+async function saveOrderEdit(rowIndex) {
+  if (!requireApi()) return;
+  const original = ordersCache.find(o => o.rowIndex === rowIndex);
+  if (!original) return;
+
+  const updated = Object.assign({}, original, {
+    '付款': document.getElementById('oe_paid_' + rowIndex).value,
+    '匯款帳戶': document.getElementById('oe_account_' + rowIndex).value,
+    '收取金額': document.getElementById('oe_receive_' + rowIndex).value,
+    '實際收取金額': document.getElementById('oe_actual_' + rowIndex).value,
+    '商品實際價格': document.getElementById('oe_cost_' + rowIndex).value,
+    '二補費用': document.getElementById('oe_fee_' + rowIndex).value,
+    '購買商品': document.getElementById('oe_product_' + rowIndex).value,
+    '社團': document.getElementById('oe_group_' + rowIndex).value,
+    '備註': document.getElementById('oe_note_' + rowIndex).value,
+  });
+
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update', row: rowIndex, order: updated })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast('✅ 已更新訂單');
+    loadOrders();
+    loadSummary();
+    loadAccountSummary();
+  } catch (err) {
+    showError('更新失敗：' + err.message);
+  }
 }
 
 async function deleteOrder(rowIndex) {
@@ -1580,6 +1720,7 @@ async function loadCashflows() {
 
 function renderCashflows(rows) {
   const list = document.getElementById('cashflowList');
+  cashflowCache = rows;
   if (!rows.length) {
     list.innerHTML = '<div class="empty">目前沒有金流記錄</div>';
     return;
@@ -1595,12 +1736,16 @@ function renderCashflows(rows) {
         </div>
         <div class="amt ${isOut ? 'out' : 'in'}">${sign}$${Math.round(c['金額'] || 0).toLocaleString()}</div>
         <div class="actions">
+          <button onclick="editCashflow(${c.rowIndex})">編輯</button>
           <button class="del" onclick="deleteCashflow(${c.rowIndex})">刪除</button>
         </div>
       </div>
     `;
   }).join('');
 }
+
+let cashflowCache = [];
+let editingCashflowRow = null;
 
 async function submitCashflow() {
   if (!requireApi()) return;
@@ -1616,21 +1761,69 @@ async function submitCashflow() {
     return;
   }
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'addCashflow', cashflow })
-    });
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    showToast('✅ 已新增金流記錄');
-    document.getElementById('cf_amount').value = '';
-    document.getElementById('cf_note').value = '';
-    document.getElementById('cf_date').valueAsDate = new Date();
+    if (editingCashflowRow) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'updateCashflow', row: editingCashflowRow, cashflow })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      showToast('✅ 已更新金流記錄');
+      cancelCashflowEdit();
+    } else {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addCashflow', cashflow })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      showToast('✅ 已新增金流記錄');
+      document.getElementById('cf_amount').value = '';
+      document.getElementById('cf_note').value = '';
+      document.getElementById('cf_date').valueAsDate = new Date();
+    }
     loadCashflows();
     loadAccountSummary();
   } catch (err) {
-    showError('新增失敗：' + err.message);
+    showError((editingCashflowRow ? '更新' : '新增') + '失敗：' + err.message);
   }
+}
+
+function editCashflow(rowIndex) {
+  const c = cashflowCache.find(x => x.rowIndex === rowIndex);
+  if (!c) return;
+  editingCashflowRow = rowIndex;
+  document.getElementById('cf_date').value = c['日期'] || '';
+  document.getElementById('cf_account').value = c['帳戶'] || '';
+  document.getElementById('cf_direction').value = c['方向'] || '收入';
+  document.getElementById('cf_amount').value = c['金額'] || '';
+  document.getElementById('cf_note').value = c['說明'] || '';
+
+  const btn = document.getElementById('submitCashflow');
+  btn.textContent = '儲存修改';
+  if (!document.getElementById('cancelCashflowEdit')) {
+    const cancelBtn = document.createElement('button');
+    cancelBtn.id = 'cancelCashflowEdit';
+    cancelBtn.className = 'secondary';
+    cancelBtn.style.width = '100%';
+    cancelBtn.style.marginTop = '8px';
+    cancelBtn.textContent = '取消編輯';
+    cancelBtn.onclick = cancelCashflowEdit;
+    btn.insertAdjacentElement('afterend', cancelBtn);
+  }
+  document.getElementById('subtab-cashflow').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelCashflowEdit() {
+  editingCashflowRow = null;
+  document.getElementById('cf_amount').value = '';
+  document.getElementById('cf_note').value = '';
+  document.getElementById('cf_date').valueAsDate = new Date();
+  document.getElementById('cf_account').value = '中信';
+  document.getElementById('cf_direction').value = '收入';
+  document.getElementById('submitCashflow').textContent = '新增記錄';
+  const cancelBtn = document.getElementById('cancelCashflowEdit');
+  if (cancelBtn) cancelBtn.remove();
 }
 
 async function deleteCashflow(rowIndex) {
